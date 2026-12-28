@@ -35,6 +35,14 @@ The live system was built at Neovra AI for a property agency in Pune. It was set
 
 In the demo, three of six leads are due. With test mode on, all three are `simulated`. With it off, two are `sent` and one is `not_sent`, because the pretend sender fails for one number.
 
+## Code
+
+| File | What it does |
+| --- | --- |
+| [workflow.json](workflow.json) | The n8n workflow, ready to import |
+| [follow_up.py](follow_up.py) | The same steps in Python |
+| [test_follow_up.py](test_follow_up.py) | Tests |
+
 ## Try it
 
 1. In n8n, create a workflow and choose **Import from file**.
