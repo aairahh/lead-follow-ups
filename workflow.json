@@ -1,0 +1,32 @@
+{
+  "id": "demoFollowUps001",
+  "name": "Lead follow-ups (demo)",
+  "nodes": [
+    {"id": "note", "name": "Note", "type": "n8n-nodes-base.stickyNote", "typeVersion": 1, "position": [-40, -220], "parameters": {"content": "## Test mode is on\nNothing is sent while `mockMode` is true in **Settings**. Set it to false to use the pretend sender, which fails for one number on purpose.", "width": 420, "height": 160}},
+    {"id": "every-day-11-am", "name": "Every day 11 AM", "type": "n8n-nodes-base.scheduleTrigger", "typeVersion": 1.2, "position": [0, -60], "parameters": {"rule": {"interval": [{"triggerAtHour": 11}]}}},
+    {"id": "run-demo", "name": "Run demo", "type": "n8n-nodes-base.manualTrigger", "typeVersion": 1, "position": [0, 120], "parameters": {}},
+    {"id": "settings", "name": "Settings", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [200, 0], "parameters": {"jsCode": "return [{ json: { mockMode: true, waitDays: { WARM: 2, COLD: 7 } } }];"}},
+    {"id": "sample-leads", "name": "Sample leads", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [400, 0], "parameters": {"jsCode": "return [\n  { name: 'Asha Demo', phone: '910000000001', level: 'WARM', daysSinceContact: 2, optedOut: false },\n  { name: 'Ravi Demo', phone: '910000000002', level: 'WARM', daysSinceContact: 5, optedOut: false },\n  { name: 'Meera Demo', phone: '910000000003', level: 'COLD', daysSinceContact: 8, optedOut: false },\n  { name: 'Kabir Demo', phone: '910000000004', level: 'HOT', daysSinceContact: 3, optedOut: false },\n  { name: 'Tara Demo', phone: '910000000005', level: 'WARM', daysSinceContact: 4, optedOut: true },\n  { name: 'Dev Demo', phone: '910000000006', level: 'COLD', daysSinceContact: 1, optedOut: false },\n].map((json) => ({ json }));"}},
+    {"id": "pick-leads-due", "name": "Pick leads due", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [600, 0], "parameters": {"jsCode": "// HOT leads stay with the sales team. People who opted out are never messaged.\nconst { waitDays } = $('Settings').first().json;\nreturn $input.all().filter(({ json }) =>\n  !json.optedOut && json.level in waitDays && json.daysSinceContact >= waitDays[json.level]);"}},
+    {"id": "prepare-message", "name": "Prepare message", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [800, 0], "parameters": {"jsCode": "return $input.all().map(({ json }) => ({ json: { ...json, text: `Hello ${json.name}, are you still looking for a property?` } }));"}},
+    {"id": "mock-mode", "name": "Mock mode?", "type": "n8n-nodes-base.if", "typeVersion": 2.2, "position": [1000, 0], "parameters": {"conditions": {"options": {"caseSensitive": true, "typeValidation": "strict", "version": 2}, "combinator": "and", "conditions": [{"id": "1", "leftValue": "={{ $('Settings').first().json.mockMode }}", "rightValue": true, "operator": {"type": "boolean", "operation": "true", "singleValue": true}}]}}},
+    {"id": "mock-follow-up", "name": "Mock follow-up", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [1220, -140], "parameters": {"jsCode": "return $input.all().map(({ json }) => ({ json: { ...json, status: 'simulated', reason: 'test mode' } }));"}},
+    {"id": "send-follow-up", "name": "Send follow-up", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [1220, 100], "parameters": {"jsCode": "// Stands in for the WhatsApp node. It fails for one number on purpose.\nif ($json.phone.endsWith('2')) throw new Error('number not reachable');\nreturn { json: { ...$json, status: 'sent', reason: '' } };", "mode": "runOnceForEachItem"}, "onError": "continueErrorOutput"},
+    {"id": "follow-up-not-sent", "name": "Follow-up not sent", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [1440, 220], "parameters": {"jsCode": "return $input.all().map(({ json }) => ({ json: { ...json, status: 'not_sent', reason: 'number not reachable' } }));"}},
+    {"id": "record-follow-up", "name": "Record follow-up", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [1660, 0], "parameters": {"jsCode": "return $input.all().map(({ json }) => ({ json: { name: json.name, status: json.status, reason: json.reason } }));"}}
+  ],
+  "connections": {
+    "Every day 11 AM": {"main": [[{"node": "Settings", "type": "main", "index": 0}]]},
+    "Run demo": {"main": [[{"node": "Settings", "type": "main", "index": 0}]]},
+    "Settings": {"main": [[{"node": "Sample leads", "type": "main", "index": 0}]]},
+    "Sample leads": {"main": [[{"node": "Pick leads due", "type": "main", "index": 0}]]},
+    "Pick leads due": {"main": [[{"node": "Prepare message", "type": "main", "index": 0}]]},
+    "Prepare message": {"main": [[{"node": "Mock mode?", "type": "main", "index": 0}]]},
+    "Mock mode?": {"main": [[{"node": "Mock follow-up", "type": "main", "index": 0}], [{"node": "Send follow-up", "type": "main", "index": 0}]]},
+    "Mock follow-up": {"main": [[{"node": "Record follow-up", "type": "main", "index": 0}]]},
+    "Send follow-up": {"main": [[{"node": "Record follow-up", "type": "main", "index": 0}], [{"node": "Follow-up not sent", "type": "main", "index": 0}]]},
+    "Follow-up not sent": {"main": [[{"node": "Record follow-up", "type": "main", "index": 0}]]}
+  },
+  "settings": {"executionOrder": "v1"},
+  "active": false
+}
