@@ -2,6 +2,8 @@
 
 An n8n workflow that messages quiet leads every day and records what really happened to each message.
 
+**Recording of the live workflows (57 seconds):** https://drive.google.com/file/d/1QkWl4fH8sqKmU0Cq-NaUB4GLeeg2d5Y2/view
+
 ## Why it matters
 
 An automation can report "follow-up done" when nothing was sent. This one saves one of three results for every message:
